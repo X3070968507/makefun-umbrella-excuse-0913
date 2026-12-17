@@ -103,6 +103,18 @@ def hard_checks(line: str) -> list[str]:
         problems.append("line has no concrete umbrella-specific detail")
     if any(phrase in lowered for phrase in FLAT_PHRASES):
         problems.append("line uses flat lost-property phrasing")
+    # The twist must be the last thing read; an excuse that ends on an
+    # explanation instead of a sting loses the first-read laugh.
+    if not any(lowered.endswith(tail) for tail in TWIST_TAILS):
+        problems.append("line does not end on a recognised twist tail")
+    final_clause = re.split(r"[,;:]", line)[-1].strip()
+    if len(final_clause.split()) > 11:
+        problems.append("final clause is too long to land as a twist")
+    # The excuse must name why it vanished (wind, a borrower, a taxi...),
+    # not merely apologise for being gone.
+    causes = ("wind", "borrowed", "taxi", "puddles", "forecast", "rains")
+    if not any(cause in lowered for cause in causes):
+        problems.append("line never names a cause for vanishing")
     try:
         line.encode("utf-8")
     except UnicodeEncodeError:
@@ -179,7 +191,14 @@ def main() -> int:
         print("self-check failed: " + "; ".join(problems), file=sys.stderr)
         return 1
     print(entry)
-    write_entry(entry)
+    path = write_entry(entry)
+    # Round-trip check: the file the gate reads must contain exactly the
+    # checked line, so a truncated or re-encoded write can never slip out.
+    with open(path, encoding="utf-8") as handle:
+        written = handle.read()
+    if written != entry + "\n" or hard_checks(written.strip()):
+        print("written entry failed round-trip verification", file=sys.stderr)
+        return 1
     return 0
 
 
