@@ -35,8 +35,11 @@ SOFT_MAX_CHARS = 175
 # Hand-written candidate excuses. Each is the umbrella speaking for itself,
 # explaining why it was not there when the rain came.
 CANDIDATES = [
-    "I did not vanish; I saw the wind flip my cousin inside-out and "
-    "decided I was not built for this weather.",
+    # Revision: fear of wind alone was a plain complaint; giving the
+    # umbrella a witness-protection programme and a taxi to hide in turns
+    # the excuse into a story with the punchline saved for the last words.
+    "I did not vanish; after watching the wind flip my cousin inside-out "
+    "last Tuesday, I entered witness protection in the back of a taxi.",
     "Sorry, I left with the taxi driver, who at least keeps me in the "
     "front seat instead of a wet hallway corner.",
     "In my defence, you only remember I exist when it rains, and even "
@@ -63,7 +66,7 @@ UMBRELLA_MARKERS = (
 )
 # Twist endings: the last clause should reframe the excuse, not explain it.
 TWIST_TAILS = (
-    "this weather.", "hallway corner.", "curse my ribs.",
+    "back of a taxi.", "hallway corner.", "curse my ribs.",
     "long-term relationship.", "their moment.", "boundaries with water.",
 )
 # Flat phrasing that reads like a lost-property form, not a joke.
@@ -122,9 +125,22 @@ def score(line: str) -> float:
     # 5. Quotable and original: a named relationship or institution beats
     # a plain weather complaint.
     for spark in ("long-term relationship", "therapist", "front seat",
-                  "curse my ribs", "their moment"):
+                  "curse my ribs", "their moment", "witness protection",
+                  "my cousin"):
         if spark in lowered:
             points += 4
+    # Two independent umbrella details in one excuse (a wind injury AND a
+    # taxi hideout) read as a real alibi rather than a single gag.
+    detail_families = (
+        ("wind", "inside-out"), ("taxi",), ("borrowed",), ("puddles",),
+        ("ribs",),
+    )
+    families_hit = sum(
+        1 for family in detail_families
+        if any(marker in lowered for marker in family)
+    )
+    if families_hit >= 2:
+        points += 8
     # Brevity helps quotability.
     if len(line) <= SOFT_MAX_CHARS:
         points += max(0.0, (SOFT_MAX_CHARS - len(line)) / 10.0)
